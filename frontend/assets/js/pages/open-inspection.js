@@ -1,7 +1,7 @@
-import { requireAuth, api } from "../api.js";
-import { mountShell, toast } from "../components/shell.js";
+import { requireAuth, api, hasPermission } from "../api.js";
+import { mountShell, toast, confirmDialog } from "../components/shell.js";
 import { escapeHtml, formatMonth, statusBadge } from "../utils/format.js";
-import { btnSecondary, btnSm, tableWrap } from "../ui.js";
+import { btnSecondary, btnDanger, btnSm, tableWrap } from "../ui.js";
 import {
   paginate,
   renderPagination,
@@ -13,6 +13,8 @@ async function main() {
   if (!user) return;
 
   await mountShell("open-inspection.html");
+
+  const canDelete = hasPermission("inspections.delete");
 
   const table = document.getElementById("table");
   const pagination = document.getElementById("pagination");
@@ -26,6 +28,37 @@ async function main() {
   let allRows = [];
   let page = 1;
   let pageSize = 10;
+
+  // Soft delete from the draft list (KEPALA / SUPER_ADMIN only).
+  table.addEventListener("click", async (event) => {
+    const trigger = event.target.closest("[data-act='delete']");
+    if (!trigger) return;
+
+    const inspection = allRows.find(
+      (row) => String(row.id) === trigger.dataset.id,
+    );
+    if (!inspection) return;
+
+    const roomName = inspection.room?.name || `Room #${inspection.room_id}`;
+
+    const confirmed = await confirmDialog(
+      `Hapus pemeriksaan ${roomName} ${formatMonth(inspection.inspection_month)}? Data diarsipkan (soft delete) dan ruangan bisa diperiksa ulang.`,
+    );
+    if (!confirmed) return;
+
+    trigger.disabled = true;
+    trigger.textContent = "Menghapus...";
+
+    try {
+      await api(`/inspections/${inspection.id}`, { method: "DELETE" });
+      toast("Pemeriksaan dihapus", "success");
+      await load();
+    } catch (error) {
+      trigger.disabled = false;
+      trigger.textContent = "Hapus";
+      toast(error.message || "Gagal menghapus pemeriksaan", "error");
+    }
+  });
 
   function renderRows() {
     const result = paginate(allRows, page, pageSize);
@@ -82,6 +115,20 @@ async function main() {
                             >
                               Edit
                             </a>
+
+                            ${
+                              canDelete
+                                ? `<button
+                                    type="button"
+                                    class="${btnDanger} ${btnSm}"
+                                    style="margin-left: 6px"
+                                    data-act="delete"
+                                    data-id="${inspection.id}"
+                                  >
+                                    Hapus
+                                  </button>`
+                                : ""
+                            }
                           </td>
                         </tr>
                       `;

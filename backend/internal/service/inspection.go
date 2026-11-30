@@ -702,10 +702,10 @@ func (s *Service) DeleteInspection(actor *model.User, id int64, ipAddress string
 		)
 	}
 
-	if !auth.IsKepala(actor.Role) && !auth.IsAdmin(actor.Role) {
+	if !auth.IsAnggota(actor.Role) && !auth.IsKepala(actor.Role) && !auth.IsAdmin(actor.Role) {
 		return response.Err(
 			"FORBIDDEN",
-			"Hanya kepala atau admin yang dapat menghapus pemeriksaan",
+			"Hanya petugas, kepala, atau admin yang dapat menghapus pemeriksaan",
 			http.StatusForbidden,
 		)
 	}
@@ -718,26 +718,13 @@ func (s *Service) DeleteInspection(actor *model.User, id int64, ipAddress string
 		)
 	}
 
-	ins, err := s.Repo.GetInspection(id)
+	// Petugas can only delete inspections of their assigned rooms.
+	ins, err := s.getInspectionForActor(actor, id)
 	if err != nil {
 		return err
 	}
-	if ins == nil {
-		return response.Err(
-			"NOT_FOUND",
-			"Inspection not found",
-			http.StatusNotFound,
-		)
-	}
 
-	if strings.EqualFold(strings.TrimSpace(ins.Status), StatusApproved) {
-		return response.Err(
-			"INSPECTION_LOCKED",
-			"Pemeriksaan yang sudah disetujui tidak dapat dihapus",
-			http.StatusConflict,
-		)
-	}
-
+	// Soft delete keeps the signed record archived and frees the room/month.
 	err = s.Repo.SoftDeleteInspection(id)
 	if err == sql.ErrNoRows {
 		return response.Err(

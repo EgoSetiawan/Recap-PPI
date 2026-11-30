@@ -13,6 +13,7 @@ const ROLE_PERMISSIONS = {
     "inspections.create",
     "inspections.sign",
     "inspections.approve",
+    "inspections.delete",
     "users.manage",
     "users.assign_rooms",
     "audit.view",
@@ -24,10 +25,11 @@ const ROLE_PERMISSIONS = {
     "inspections.create",
     "inspections.sign",
     "inspections.approve",
+    "inspections.delete",
     "users.assign_rooms",
     "audit.view",
   ],
-  ANGGOTA: ["inspections.create", "inspections.sign"],
+  ANGGOTA: ["inspections.create", "inspections.sign", "inspections.delete"],
 };
 
 export function getToken() {
@@ -132,10 +134,11 @@ function resolveLoginPath() {
   return "login.html";
 }
 
-export async function login(email, password) {
+// Petugas use their room name; admin/kepala use email (kepala may use name).
+export async function login(identifier, password) {
   const res = await api("/auth/login", {
     method: "POST",
-    body: { email, password },
+    body: { username: identifier, password },
   });
   setSession(res.data.token, res.data.user);
   return res.data.user;

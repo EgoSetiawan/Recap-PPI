@@ -955,8 +955,6 @@ async function main() {
     subtitle.textContent = subtitleParts.join(" · ");
   }
 
-  const canManageInspection = hasPermission("inspections.manage");
-
   // Role and signature checks.
 
   const currentRole = normalizeRole(user.role);
@@ -977,8 +975,8 @@ async function main() {
 
   const isRejectedInspection = inspectionStatus === "REJECTED";
 
-  // Approved inspections cannot be deleted.
-  const canDeleteInspection = canManageInspection && !isApprovedInspection;
+  // Any status can be deleted; petugas only within their assigned rooms.
+  const canDeleteInspection = hasPermission("inspections.delete");
 
   // Highlight the nav entry that matches the current inspection state.
   const navTarget = isDraftInspection ? "open-inspection.html" : "latest.html";
@@ -1013,11 +1011,10 @@ async function main() {
   const isAssignedInspector =
     Number(user.id) > 0 && Number(insp.inspector_id) === Number(user.id);
 
-  // Anggota signs the petugas slot.
+  // Anggota signs the petugas slot; a draft can be re-signed until it is sent.
   const canSignAsAnggota =
-    (isDraftInspection || isSubmittedInspection) &&
     isAnggotaRole(currentRole) &&
-    !hasAnggotaSignature;
+    (isDraftInspection || (isSubmittedInspection && !hasAnggotaSignature));
 
   // Only the assigned inspector can submit.
   const canSubmitForReview =
@@ -1054,7 +1051,7 @@ async function main() {
       : "Menunggu tanda tangan petugas pemeriksa sebelum dapat dikirim.";
   } else if (isDraftInspection) {
     workflowNote = isAssignedInspector
-      ? "Tanda tangan petugas sudah tersimpan. Kirim pemeriksaan agar Kepala Komite IPCLN dapat menandatangani dan menyetujui."
+      ? "Tanda tangan petugas tersimpan dan masih bisa diganti selama draft. Kirim pemeriksaan agar Kepala Komite IPCLN dapat menandatangani."
       : "Petugas sudah menandatangani. Menunggu pemeriksaan dikirim untuk review.";
   } else if (isSubmittedInspection && !hasAnggotaSignature) {
     workflowNote = isAssignedInspector
@@ -1145,7 +1142,7 @@ async function main() {
   if (btnDelete) {
     btnDelete.addEventListener("click", async () => {
       const confirmed = await confirmDialog(
-        "Apakah Anda yakin ingin menghapus pemeriksaan ini? Data akan dihapus secara soft delete.",
+        "Apakah Anda yakin ingin menghapus pemeriksaan ini? Data diarsipkan (soft delete), sehingga ruangan dan bulan ini bisa diperiksa ulang.",
       );
 
       if (!confirmed) return;
@@ -1354,7 +1351,7 @@ async function main() {
                   canSignAsAnggota
                     ? `
                       <button type="button" class="${btn}" id="btn-sign-anggota">
-                        Tanda Tangan Petugas
+                        ${hasAnggotaSignature ? "Ganti Tanda Tangan" : "Tanda Tangan Petugas"}
                       </button>
                     `
                     : ""

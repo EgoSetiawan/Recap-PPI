@@ -5,6 +5,7 @@ node_modules/
 out
 dist
 *.tgz
+/pdfs
 
 # code coverage
 coverage
@@ -55,3 +56,6 @@ backend/bin/
 
 # QA run logs (bash scripts/qa-watch.sh)
 .qa/
+
+# scripts
+/scripts

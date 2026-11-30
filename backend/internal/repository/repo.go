@@ -155,15 +155,23 @@ func (r *Repo) GetByEmail(email string) (*model.User, error) {
 	return r.scanUser(r.DB.QueryRow(userSelect+` WHERE LOWER(u.email)=LOWER($1)`, email))
 }
 
-func (r *Repo) GetByUsernameOrEmail(identifier string) (*model.User, error) {
-	// Exact email matches win over name matches, and identical names resolve
-	// deterministically to the lowest user ID, so login never depends on
-	// PostgreSQL row order.
+// GetByName returns the user matching a case-insensitive exact name.
+func (r *Repo) GetByName(name string) (*model.User, error) {
 	return r.scanUser(r.DB.QueryRow(
-		userSelect+` WHERE LOWER(u.email)=LOWER($1) OR LOWER(u.name)=LOWER($1)
-		 ORDER BY (LOWER(u.email)=LOWER($1)) DESC, u.id ASC
-		 LIMIT 1`,
-		identifier,
+		userSelect+` WHERE LOWER(u.name)=LOWER($1) ORDER BY u.id LIMIT 1`,
+		name,
+	))
+}
+
+// GetPetugasByRoomID returns the ANGGOTA assigned to a room (lowest ID wins).
+func (r *Repo) GetPetugasByRoomID(roomID int64) (*model.User, error) {
+	return r.scanUser(r.DB.QueryRow(
+		userSelect+`
+		JOIN user_assigned_rooms uar ON uar.user_id = u.id
+		WHERE uar.room_id=$1 AND UPPER(r.name)='ANGGOTA'
+		ORDER BY u.id
+		LIMIT 1`,
+		roomID,
 	))
 }
 

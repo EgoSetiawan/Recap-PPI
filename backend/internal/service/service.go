@@ -116,12 +116,12 @@ func (s *Service) Login(in LoginInput) (map[string]interface{}, error) {
 	if identifier == "" {
 		identifier = strings.ToLower(strings.TrimSpace(in.Email))
 	}
-	user, err := s.Repo.GetByUsernameOrEmail(identifier)
+	user, err := s.resolveLoginUser(identifier)
 	if err != nil {
 		return nil, err
 	}
 	if user == nil || user.Status != "ACTIVE" || !auth.CheckPassword(user.PasswordHash, in.Password) {
-		return nil, response.Err("INVALID_CREDENTIALS", "Email/Username atau password salah", http.StatusUnauthorized)
+		return nil, response.Err("INVALID_CREDENTIALS", "Ruangan/Nama/Email atau password salah", http.StatusUnauthorized)
 	}
 	jti := uuid.NewString()
 	token, _, err := auth.IssueToken(s.JWTSecret, s.JWTTTL, user.ID, user.Role, jti)
@@ -133,6 +133,87 @@ func (s *Service) Login(in LoginInput) (map[string]interface{}, error) {
 		"token": token,
 		"user":  publicUser(user),
 	}, nil
+}
+
+// normalizeRoomLoginName lowercases a name and drops punctuation.
+func normalizeRoomLoginName(value string) string {
+	lowered := strings.ToLower(strings.TrimSpace(value))
+	lowered = strings.ReplaceAll(lowered, ".", " ")
+	return strings.Join(strings.Fields(lowered), " ")
+}
+
+// roomLoginAliases lists the names a room accepts ("pav dahlia" and "dahlia").
+func roomLoginAliases(roomName string) []string {
+	normalized := normalizeRoomLoginName(roomName)
+	if normalized == "" {
+		return nil
+	}
+
+	aliases := []string{normalized}
+	short := normalized
+	for _, prefix := range []string{"pav ", "ruang "} {
+		short = strings.TrimPrefix(short, prefix)
+	}
+	if short != normalized {
+		aliases = append(aliases, short)
+	}
+	if first, _, hasMore := strings.Cut(short, " "); hasMore {
+		aliases = append(aliases, first)
+	}
+	return aliases
+}
+
+// matchRoomLogin returns the room matching a login name.
+func matchRoomLogin(rooms []model.Room, identifier string) *model.Room {
+	normalized := normalizeRoomLoginName(identifier)
+	if normalized == "" {
+		return nil
+	}
+	for i := range rooms {
+		for _, alias := range roomLoginAliases(rooms[i].Name) {
+			if alias == normalized {
+				return &rooms[i]
+			}
+		}
+	}
+	return nil
+}
+
+// resolveLoginUser maps a login name to an account (room, email, then kepala name).
+func (s *Service) resolveLoginUser(identifier string) (*model.User, error) {
+	if identifier == "" {
+		return nil, nil
+	}
+
+	rooms, err := s.Repo.ListRooms("", "", "", nil)
+	if err != nil {
+		return nil, err
+	}
+	if room := matchRoomLogin(rooms, identifier); room != nil {
+		return s.Repo.GetPetugasByRoomID(room.ID)
+	}
+
+	user, err := s.Repo.GetByEmail(identifier)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		// The kepala may sign in with their name; petugas stay room-only.
+		byName, nameErr := s.Repo.GetByName(identifier)
+		if nameErr != nil {
+			return nil, nameErr
+		}
+		if byName != nil && canonicalRoleName(byName.Role) == "KEPALA" {
+			user = byName
+		}
+	}
+	if user == nil {
+		return nil, nil
+	}
+	if canonicalRoleName(user.Role) == "ANGGOTA" {
+		return nil, nil
+	}
+	return user, nil
 }
 
 func (s *Service) Logout(jti string, exp time.Time) error {

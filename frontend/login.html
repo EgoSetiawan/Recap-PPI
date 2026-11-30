@@ -108,7 +108,7 @@
 
           <form id="login-form">
             <div class="form-group">
-              <label for="username">Email atau Nama</label>
+              <label for="username">Ruangan, Nama, atau Email</label>
               <div class="login-input">
                 <input
                   id="username"
@@ -116,9 +116,13 @@
                   type="text"
                   required
                   autocomplete="username"
-                  placeholder="nama atau email @anggota"
+                  placeholder="contoh: dahlia, poli, atau email"
                 />
               </div>
+              <p class="muted-text" style="margin-top: 6px">
+                Petugas masuk dengan nama ruangan. Kepala PPI bisa memakai nama
+                atau email. Admin masuk dengan email.
+              </p>
             </div>
 
             <div class="form-group">
@@ -220,7 +224,8 @@
             location.href = "pages/dashboard.html";
           } catch (ex) {
             err.textContent =
-              ex.message || "Login gagal. Periksa email/username dan password.";
+              ex.message ||
+              "Login gagal. Periksa ruangan/nama/email dan password.";
             err.classList.remove("hidden");
           }
         });
