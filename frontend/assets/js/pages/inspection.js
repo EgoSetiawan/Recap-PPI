@@ -712,6 +712,13 @@ function renderCreateCalendar() {
       <div class="inspection-calendar__legend">
         <span class="inspection-calendar__legend-item">
           <span
+            class="inspection-calendar__dot inspection-calendar__dot--complete"
+          ></span>
+          Lengkap
+        </span>
+
+        <span class="inspection-calendar__legend-item">
+          <span
             class="inspection-calendar__dot inspection-calendar__dot--pending"
           ></span>
           Belum disimpan

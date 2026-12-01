@@ -73,7 +73,7 @@ automatically when the API starts (`goose up` in `backend/migrations`).
   until the inspection is submitted, then it is locked.
 - Older records submitted without a petugas signature can still be completed while the
   status is `SUBMITTED`; `APPROVED`/`REJECTED` records are locked.
-- Add soft delete on approved pemeriksaan so everyone can make another pemeriksaan if    
+- Add soft delete on approved pemeriksaan so everyone can make another pemeriksaan if  
   they urgent nedeed
 - The API authorises by role and returns no permission list, so `api.js` mirrors the
   role capabilities for the UI (`hasPermission`).
