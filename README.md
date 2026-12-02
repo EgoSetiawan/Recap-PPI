@@ -18,8 +18,8 @@ mockoon/    # Seed data (seed.json; mounted read-only into the API container)
 
 ## Login
 
-Role petugas login through their representative assigned rooms for kepala can be used their name or email
-Super admin using the email addres
+Role petugas login through their representative assigned rooms. Kepala and
+Super Admin can log in using their name or email.
 
 ## Frontend styling
 

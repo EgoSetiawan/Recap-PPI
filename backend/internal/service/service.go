@@ -179,7 +179,7 @@ func matchRoomLogin(rooms []model.Room, identifier string) *model.Room {
 	return nil
 }
 
-// resolveLoginUser maps a login name to an account (room, email, then kepala name).
+// resolveLoginUser maps a login name to an account (room, email, then person name).
 func (s *Service) resolveLoginUser(identifier string) (*model.User, error) {
 	if identifier == "" {
 		return nil, nil
@@ -198,12 +198,12 @@ func (s *Service) resolveLoginUser(identifier string) (*model.User, error) {
 		return nil, err
 	}
 	if user == nil {
-		// The kepala may sign in with their name; petugas stay room-only.
+		// Kepala and super admin may sign in with their name; petugas stay room-only.
 		byName, nameErr := s.Repo.GetByName(identifier)
 		if nameErr != nil {
 			return nil, nameErr
 		}
-		if byName != nil && canonicalRoleName(byName.Role) == "KEPALA" {
+		if byName != nil && canonicalRoleName(byName.Role) != "ANGGOTA" {
 			user = byName
 		}
 	}
